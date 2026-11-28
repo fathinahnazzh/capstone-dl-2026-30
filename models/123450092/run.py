@@ -1,6 +1,6 @@
-"""Kerangka run.py anggota. Salin folder ini menjadi models/<nim>/ lalu isi bagian MODEL.
+"""run.py jalur autoencoder (ae) - Tim 30, pengenalan angka lisan 0-9 dan lain.
 
-    python models/<nim>/run.py --seed 1 [--final]
+    python models/123450092/run.py --seed 1 [--final]
 """
 from __future__ import annotations
 
@@ -17,32 +17,53 @@ sys.path.insert(0, str(AKAR))
 from src.protokol import data  # noqa: E402  (protokol tim yang dibekukan)
 
 NIM = Path(__file__).resolve().parent.name     # nama folder = NIM
-JALUR = "cnn"                                   # cnn | tl | rnn | trf | ae
+JALUR = "ae"                                   # cnn | tl | rnn | trf | ae
 
 
 def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray | None]:
-    """Kembalikan (pred_val, pred_test|None). Ganti isi fungsi ini dengan model Anda."""
+    """Autoencoder: encoder dilatih dulu untuk membangun ulang input, lalu dilatih lagi untuk klasifikasi."""
     import torch
 
     torch.manual_seed(seed)
     np.random.seed(seed)
     Xtr, ytr, Xva, _, Xte, _ = data.muat()
-    # ---- MODEL (contoh minimal; ganti dengan arsitektur jalur Anda) ----
+    # ---- MODEL: autoencoder dua tahap ----
     def ke_tensor(X):
         return torch.tensor(np.asarray(X, dtype=np.float32)).reshape(len(X), -1)
-    X, y = ke_tensor(Xtr), torch.tensor(np.asarray(ytr))
-    model = torch.nn.Sequential(torch.nn.Linear(X.shape[1], 10))
-    opt = torch.optim.SGD(model.parameters(), lr=0.01)       # tulis alasan pilihan optimizer di catatan.md
-    for _ in range(2):
-        for i in range(0, len(X), 128):
+    X, y = ke_tensor(Xtr), torch.tensor(np.asarray(ytr)).long()
+
+    nn, F = torch.nn, torch.nn.functional
+    n_kelas = 11                                             # angka 0-9 dan lain (sesuai PROTOKOL)
+    d_in, d_lat = X.shape[1], 64
+    enc = nn.Sequential(nn.Linear(d_in, 256), nn.ReLU(), nn.Linear(256, d_lat))
+    dec = nn.Sequential(nn.Linear(d_lat, 256), nn.ReLU(), nn.Linear(256, d_in))
+    kepala = nn.Linear(d_lat, n_kelas)
+
+    # Tahap 1: latih autoencoder untuk membangun ulang input (tanpa label)
+    opt = torch.optim.Adam(list(enc.parameters()) + list(dec.parameters()), lr=1e-3)  # Adam: konvergen cepat pada data kecil
+    for _ in range(40):
+        perm = torch.randperm(len(X))
+        for i in range(0, len(X), 64):
+            b = X[perm[i:i + 64]]
             opt.zero_grad()
-            loss = torch.nn.functional.cross_entropy(model(X[i:i + 128]), y[i:i + 128])
-            loss.backward()
+            F.mse_loss(dec(enc(b)), b).backward()
             opt.step()
-    model.eval()
+
+    # Tahap 2: tambah lapisan klasifikasi di atas encoder, lalu latih dengan label
+    opt = torch.optim.Adam(list(enc.parameters()) + list(kepala.parameters()), lr=1e-3)
+    for _ in range(40):
+        perm = torch.randperm(len(X))
+        for i in range(0, len(X), 64):
+            idx = perm[i:i + 64]
+            opt.zero_grad()
+            F.cross_entropy(kepala(enc(X[idx])), y[idx]).backward()
+            opt.step()
+
+    enc.eval()
+    kepala.eval()
     with torch.no_grad():
-        pred_val = model(ke_tensor(Xva)).argmax(1).numpy()
-        pred_test = model(ke_tensor(Xte)).argmax(1).numpy() if final and Xte is not None else None
+        pred_val = kepala(enc(ke_tensor(Xva))).argmax(1).numpy()
+        pred_test = kepala(enc(ke_tensor(Xte))).argmax(1).numpy() if final and Xte is not None else None
     return pred_val, pred_test
 
 

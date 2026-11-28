@@ -1,6 +1,6 @@
-"""Kerangka run.py anggota. Salin folder ini menjadi models/<nim>/ lalu isi bagian MODEL.
+"""Kerangka run.py anggota jalur Transfer Learning (TL) — NIM 123450089.
 
-    python models/<nim>/run.py --seed 1 [--final]
+    python models/123450089/run.py --seed 1 [--final]
 """
 from __future__ import annotations
 
@@ -16,33 +16,109 @@ AKAR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AKAR))
 from src.protokol import data  # noqa: E402  (protokol tim yang dibekukan)
 
-NIM = Path(__file__).resolve().parent.name     # nama folder = NIM
-JALUR = "cnn"                                   # cnn | tl | rnn | trf | ae
+NIM = Path(__file__).resolve().parent.name     # 123450089
+JALUR = "tl"                                   # jalur Transfer Learning
+
+
+def bangun_model_tl(jumlah_kelas: int):
+    """Membangun model pralatih MobileNetV2 yang diadaptasi untuk spektrogram Log-mel (64, 101)."""
+    import torch.nn as nn
+    from torchvision.models import MobileNet_V2_Weights, mobilenet_v2
+
+    try:
+        model = mobilenet_v2(weights=MobileNet_V2_Weights.IMAGENET1K_V1)
+    except Exception:
+        # Cadangan jika lingkungan offline dan bobot belum ter-cache
+        model = mobilenet_v2(weights=None)
+
+    # Ganti lapisan klasifikasi terakhir agar sesuai jumlah kelas tim (11 kelas: 0-9 + lain)
+    in_features = model.classifier[1].in_features
+    model.classifier = nn.Sequential(
+        nn.Dropout(p=0.3),
+        nn.Linear(in_features, jumlah_kelas),
+    )
+    return model
 
 
 def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray | None]:
-    """Kembalikan (pred_val, pred_test|None). Ganti isi fungsi ini dengan model Anda."""
+    """Kembalikan (pred_val, pred_test|None) menggunakan adaptasi model pralatih."""
     import torch
+    import torch.nn.functional as F
+    from torch.utils.data import DataLoader, TensorDataset
 
     torch.manual_seed(seed)
     np.random.seed(seed)
-    Xtr, ytr, Xva, _, Xte, _ = data.muat()
-    # ---- MODEL (contoh minimal; ganti dengan arsitektur jalur Anda) ----
-    def ke_tensor(X):
-        return torch.tensor(np.asarray(X, dtype=np.float32)).reshape(len(X), -1)
-    X, y = ke_tensor(Xtr), torch.tensor(np.asarray(ytr))
-    model = torch.nn.Sequential(torch.nn.Linear(X.shape[1], 10))
-    opt = torch.optim.SGD(model.parameters(), lr=0.01)       # tulis alasan pilihan optimizer di catatan.md
-    for _ in range(2):
-        for i in range(0, len(X), 128):
-            opt.zero_grad()
-            loss = torch.nn.functional.cross_entropy(model(X[i:i + 128]), y[i:i + 128])
+    perangkat = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    Xtr, ytr, Xva, yva, Xte, _ = data.muat()
+    jumlah_kelas = int(max(np.max(ytr), np.max(yva)) + 1)
+
+    def ke_tensor_3kanal(X: np.ndarray) -> torch.Tensor:
+        # (N, 64, 101) -> (N, 3, 64, 101) agar sesuai masukan 3-kanal backbone pralatih
+        t = torch.tensor(np.asarray(X, dtype=np.float32))
+        if t.ndim == 3:
+            t = t.unsqueeze(1).repeat(1, 3, 1, 1)
+        return t
+
+    X_train_t = ke_tensor_3kanal(Xtr)
+    y_train_t = torch.tensor(np.asarray(ytr, dtype=np.int64))
+    X_val_t = ke_tensor_3kanal(Xva)
+
+    loader_latih = DataLoader(TensorDataset(X_train_t, y_train_t), batch_size=32, shuffle=True)
+
+    model = bangun_model_tl(jumlah_kelas).to(perangkat)
+
+    # Tahap 1: Bekukan backbone (feature extractor), latih classifier head selama 5 epoch
+    for param in model.features.parameters():
+        param.requires_grad = False
+
+    opt_head = torch.optim.AdamW(model.classifier.parameters(), lr=1e-3, weight_decay=1e-4)
+    for _ in range(5):
+        model.train()
+        for xb, yb in loader_latih:
+            xb, yb = xb.to(perangkat), yb.to(perangkat)
+            opt_head.zero_grad()
+            loss = F.cross_entropy(model(xb), yb)
             loss.backward()
-            opt.step()
+            opt_head.step()
+
+    # Tahap 2: Buka pembekuan (fine-tuning) seluruh layer dengan learning rate kecil (10 epoch)
+    for param in model.features.parameters():
+        param.requires_grad = True
+
+    opt_ft = torch.optim.AdamW(model.parameters(), lr=2e-4, weight_decay=1e-4)
+    best_val_acc = -1.0
+    best_state = None
+
+    for _ in range(10):
+        model.train()
+        for xb, yb in loader_latih:
+            xb, yb = xb.to(perangkat), yb.to(perangkat)
+            opt_ft.zero_grad()
+            loss = F.cross_entropy(model(xb), yb)
+            loss.backward()
+            opt_ft.step()
+
+        model.eval()
+        with torch.no_grad():
+            logits_val = model(X_val_t.to(perangkat))
+            pred_v = logits_val.argmax(dim=1).cpu().numpy()
+            val_acc = float((pred_v == np.asarray(yva)).mean())
+            if val_acc >= best_val_acc:
+                best_val_acc = val_acc
+                best_state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
+
+    if best_state is not None:
+        model.load_state_dict(best_state)
+
     model.eval()
     with torch.no_grad():
-        pred_val = model(ke_tensor(Xva)).argmax(1).numpy()
-        pred_test = model(ke_tensor(Xte)).argmax(1).numpy() if final and Xte is not None else None
+        pred_val = model(X_val_t.to(perangkat)).argmax(dim=1).cpu().numpy()
+        pred_test = None
+        if final and Xte is not None:
+            X_test_t = ke_tensor_3kanal(Xte)
+            pred_test = model(X_test_t.to(perangkat)).argmax(dim=1).cpu().numpy()
+
     return pred_val, pred_test
 
 

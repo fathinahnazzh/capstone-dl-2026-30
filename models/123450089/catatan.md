@@ -1,4 +1,4 @@
-# Catatan model 123450089
+# Catatan model <NIM>
 
 ## Alasan optimizer
 

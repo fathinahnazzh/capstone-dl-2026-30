@@ -19,8 +19,15 @@
 | **Total** | **480** | **480** | **48** | **0** | **528 jendela valid** |
 
 - **Penanganan Kata Pendek (`dua` & `lima`):**
-  - Pemuat data (`src/protokol/data.py`) membuang 1,0 detik awal rekaman dan memusatkan jendela 1,0 detik berbasis puncak energi ucapan[cite: 1].
+  - Pemuat ddata (`src/protokol/data.py`) membuang 1,0 detik awal rekaman dan memusatkan jendela 1,0 detik berbasis puncak energi ucapan[cite: 1].
   - Pemeriksaan tepi jendela pada 60 sampel latih kata pendek (`'dua'` / kelas `2` dan `'lima'` / kelas `5`) mendeteksi 6 jendela dengan energi tepi $> 1,5\times$ rata-rata spektral akibat derau latar kipas, namun pusat energi ucapan tetap berada utuh di dalam jendela sehingga seluruh kondisi dipertahankan.
 - **Keseragaman `data_hash`:**
   - Nilai `data_hash`: `<isi_hash_dari_MANIFEST.json>`
   - Seluruh anggota tim menggunakan berkas `data/MANIFEST.json` yang sama dari repository GitHub (`main`) dan penyimpanan bersama tim sehingga menghasilkan nilai `data_hash` dan pembagian data (`SEED_SPLIT = 2026`) yang identik.
+- **Kelengkapan kondisi:**
+  - Total rencana: **480 kondisi** (8 partisipan `P01`–`P08` × 10 angka `0`–`9` × 2 taraf kipas × 3 ulangan) + 48 sampel kelas `lain` (total 528 jendela).
+  - Jumlah kondisi valid: **480 kondisi** (seluruh partisipan `P01`–`P08` lengkap 60 kondisi; tidak ada kondisi yang dikeluarkan).
+- **Pemeriksaan mutu khusus:**
+  - Setiap partisipan (`P01`–`P08`) terverifikasi memiliki 60 kondisi lengkap.
+  - Pemeriksaan tepi jendela 1,0 detik pada 60 sampel latih kata pendek (`'dua'` / kelas `2` dan `'lima'` / kelas `5`) mendeteksi 6 jendela dengan energi tepi $> 1,5\times$ rata-rata spektral akibat derau latar kipas, namun pusat energi ucapan tetap berada utuh di dalam jendela sehingga seluruh kondisi dipertahankan.
+- **Keseragaman `data_hash`:** Seluruh anggota tim menggunakan berkas `data/MANIFEST.json` yang sama dari penyimpanan bersama tim sehingga menghasilkan nilai `data_hash` yang identik.

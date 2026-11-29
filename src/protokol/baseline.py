@@ -90,6 +90,16 @@ def main() -> None:
     env["PYTHONIOENCODING"] = "utf-8"
     subprocess.run(perintah, check=True, cwd=AKAR, env=env)
 
+    if hasattr(data, "penutur"):
+        _, grup_val, _ = data.penutur()
+        akurasi_val = _akurasi_per_penutur(np.asarray(yva), pred_val, grup_val)
+        path_metrics = hasil_dir / "metrics.json"
+        hasil = json.loads(path_metrics.read_text("utf-8"))
+        hasil["metrik"]["val_acc_per_penutur"] = round(float(np.mean(list(akurasi_val.values()))), 6)
+        for nama, nilai in akurasi_val.items():
+            hasil["metrik"][f"val_acc_{nama}"] = round(nilai, 6)
+        path_metrics.write_text(json.dumps(hasil, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
     if a.final and hasattr(data, "penutur"):
         _, _, grup_test = data.penutur()
         akurasi = _akurasi_per_penutur(np.asarray(yte), pred_test, grup_test)

@@ -40,7 +40,7 @@ lewat *pull request* ke `main`:
 4. Jalankan baseline untuk memastikan jalur evaluasi hidup:
 
    ```bash
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    python -m src.common.baseline --seed 2026
    ```
 

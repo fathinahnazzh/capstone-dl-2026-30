@@ -11,6 +11,6 @@
   "model": "cnn",
   "n_val": 66,
   "n_test": 0,
-  "durasi_detik": 32.1,
+  "durasi_detik": 32.5,
   "epoch_terbaik": 19
 }

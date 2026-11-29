@@ -1,0 +1,15 @@
+{
+  "metrik": {
+    "val_acc": 0.045455,
+    "val_macro_f1": 0.027751,
+    "val_acc_per_penutur": 0.045455,
+    "val_acc_P06": 0.045455
+  },
+  "seed": 2026,
+  "data_hash": "af5a352a52c42d82a633df8eae6c1129",
+  "perangkat": "cpu laptop",
+  "model": "random_forest_mfcc_mean_std",
+  "n_val": 66,
+  "n_test": 0,
+  "durasi_detik": 6.8
+}

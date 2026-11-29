@@ -47,7 +47,7 @@ class CNNModel(nn.Module):
         x = self.classifier(x)
         return x
 
-def latih_dan_prediksi(seed: int, epochs: int = 30, patience: int = 6):
+def latih_dan_prediksi(seed: int, epochs: int = 30, patience: int = 6, final_run: bool = False):
     torch.manual_seed(seed)
     np.random.seed(seed)
 
@@ -94,19 +94,24 @@ def latih_dan_prediksi(seed: int, epochs: int = 30, patience: int = 6):
     model.eval()
     with torch.no_grad():
         pred_val = model(Xva_t).argmax(dim=1).numpy()
-    return pred_val, epoch_terbaik
+    pred_test = None
+    if final_run and Xte is not None:
+        Xte_t = torch.tensor(Xte[:, None, :, :], dtype=torch.float32)
+        with torch.no_grad():
+            pred_test = model(Xte_t).argmax(dim=1).numpy()
+    return pred_val, pred_test, epoch_terbaik
 
 def main():
     parser = argparse.ArgumentParser(description="CNN Model Runner - NIM 123450014")
     parser.add_argument("--seed", type=int, default=1, help="Random seed")
-    parser.add_argument("--final", action="store_true", help="Tidak dipakai pada Sprint 1; uji ditahan")
+    parser.add_argument("--final", action="store_true", help="Evaluasi split uji (hanya Sprint terakhir)")
     args = parser.parse_args()
 
     NIM = "123450014"
     print(f"[*] Melatih CNN NIM {NIM} pada data protokol (seed {args.seed}); split uji ditahan...")
     
     t0 = time.time()
-    pred_val, epoch_terbaik = latih_dan_prediksi(args.seed)
+    pred_val, pred_test, epoch_terbaik = latih_dan_prediksi(args.seed, final_run=args.final)
 
     # 5. Menyimpan hasil keluaran melalui modul evaluasi / direktori target
     out_dir = root_dir / "results" / NIM
@@ -114,10 +119,15 @@ def main():
 
     np.save(out_dir / "pred_val.npy", np.asarray(pred_val, dtype=np.int64))
     print(f"[+] Sukses menyimpan: {out_dir / 'pred_val.npy'}")
+    if args.final and pred_test is not None:
+        np.save(out_dir / "pred_test.npy", np.asarray(pred_test, dtype=np.int64))
+        print(f"[+] Sukses menyimpan: {out_dir / 'pred_test.npy'}")
 
     perintah = [sys.executable, "-m", "src.common.evaluate", "--nim", NIM, "--model", "cnn",
                 "--seed", str(args.seed), "--pred-val", str(out_dir / "pred_val.npy"),
                 "--durasi", f"{time.time() - t0:.1f}", "--perangkat", "cpu laptop"]
+    if args.final and pred_test is not None:
+        perintah += ["--pred-test", str(out_dir / "pred_test.npy")]
     import subprocess
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
@@ -134,10 +144,20 @@ def main():
         skor[penutur] = float(np.mean(np.asarray(yva)[mask] == y_pred[mask]))
     path_metrics = out_dir / "metrics.json"
     hasil = json.loads(path_metrics.read_text(encoding="utf-8"))
-    hasil["metrik"]["val_acc_per_penutur"] = float(np.mean(list(skor.values())))
+    hasil["metrik"]["val_acc_per_penutur"] = round(float(np.mean(list(skor.values()))), 6)
     for penutur, nilai in skor.items():
-        hasil["metrik"][f"val_acc_{penutur}"] = nilai
+        hasil["metrik"][f"val_acc_{penutur}"] = round(nilai, 6)
     hasil["epoch_terbaik"] = epoch_terbaik
+    if args.final and pred_test is not None:
+        _, _, grup_test = data.penutur()
+        _, _, _, _, _, y_test = data.muat()
+        skor_test = {}
+        for penutur in sorted(set(np.asarray(grup_test).astype(str))):
+            mask = np.asarray(grup_test).astype(str) == penutur
+            skor_test[penutur] = float(np.mean(np.asarray(y_test)[mask] == pred_test[mask]))
+        hasil["metrik"]["test_acc_per_penutur"] = round(float(np.mean(list(skor_test.values()))), 6)
+        for penutur, nilai in skor_test.items():
+            hasil["metrik"][f"test_acc_{penutur}"] = round(nilai, 6)
     path_metrics.write_text(json.dumps(hasil, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("[+] Akurasi validasi per penutur:", json.dumps(skor, ensure_ascii=False))
 

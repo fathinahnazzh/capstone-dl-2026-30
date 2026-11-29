@@ -2,15 +2,15 @@
   "metrik": {
     "val_acc": 0.136364,
     "val_macro_f1": 0.058559,
-    "val_acc_per_penutur": 0.13636363636363635,
-    "val_acc_P06": 0.13636363636363635
+    "val_acc_per_penutur": 0.136364,
+    "val_acc_P06": 0.136364
   },
   "seed": 1,
-  "data_hash": "45927416299169e1758aba88055fd47f",
+  "data_hash": "af5a352a52c42d82a633df8eae6c1129",
   "perangkat": "cpu laptop",
   "model": "cnn",
   "n_val": 66,
   "n_test": 0,
-  "durasi_detik": 34.6,
+  "durasi_detik": 32.1,
   "epoch_terbaik": 19
 }

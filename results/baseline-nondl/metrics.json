@@ -11,5 +11,5 @@
   "model": "random_forest_mfcc_mean_std",
   "n_val": 66,
   "n_test": 0,
-  "durasi_detik": 6.8
+  "durasi_detik": 6.5
 }

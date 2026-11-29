@@ -63,6 +63,42 @@ perubahan hanya lewat *pull request* yang disetujui pembimbing.
    ditekan di aplikasi DSWorkbench.
 3. Perintah reproduksi tim (dinilai pada sprint terakhir): `python run_all.py`.
 
+## Reproduksi demo Tim 30
+
+Alur: data meja -> pemotong -> setiap jalur -> tabel komparasi.
+
+1. Ambil kode dan pasang paket:
+
+   ```bash
+   git clone https://github.com/fathinahnazzh/capstone-dl-2026-30.git
+   cd capstone-dl-2026-30
+   pip install -r requirements.txt
+   ```
+
+2. Ambil data (tidak ada di Git): unduh `tim30_web-20261123-100451-1bd7.tar`
+   dari folder Drive "data capstone", ekstrak, lalu taruh `audio-0001.wav`
+   sampai `audio-0033.wav` di `data/audio/`.
+3. Cek data (hash harus `af5a352a52c42d82a633df8eae6c1129`):
+
+   ```bash
+   python -c "from src.common import manifest, split; print(manifest.data_hash(f'split:{split.SEED_SPLIT}'.encode()))"
+   ```
+
+4. Pemotong (bentuk data latih dan validasi):
+
+   ```bash
+   python -c "from src.protokol import data; Xtr,ytr,Xva,yva,_,_=data.muat(); print(Xtr.shape, Xva.shape)"
+   ```
+
+5. Satu jalur (contoh): `python models/<nim>/run.py --seed 1`
+6. Semua jalur dan tabel komparasi (tanpa `--final`):
+
+   ```bash
+   python run_all.py
+   ```
+
+   Tabel ada di `reports/hasil_komparasi.md`.
+
 ## Yang dibakukan untuk semua tim
 
 - Split latih/validasi beku dari data latih dengan seed 2026 (`src/common/split.py`); data uji

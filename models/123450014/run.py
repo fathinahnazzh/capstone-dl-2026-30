@@ -1,7 +1,4 @@
-"""
-Kerangka Model Jalur CNN - NIM 123450014
-Menjalankan pelatihan, evaluasi, dan penyimpanan hasil prediksi (.npy) menggunakan data simulasi.
-"""
+"""Jalur CNN 123450014 untuk klasifikasi angka lisan dengan split penutur Tim 30."""
 from __future__ import annotations
 import sys
 import pathlib
@@ -13,6 +10,8 @@ if str(root_dir) not in sys.path:
     sys.path.insert(0, str(root_dir))
 
 import argparse
+import json
+import os
 import numpy as np
 import torch
 import torch.nn as nn
@@ -48,7 +47,7 @@ class CNNModel(nn.Module):
         x = self.classifier(x)
         return x
 
-def latih_dan_prediksi(seed: int, final_run: bool = False):
+def latih_dan_prediksi(seed: int, epochs: int = 30, patience: int = 6):
     torch.manual_seed(seed)
     np.random.seed(seed)
 
@@ -57,73 +56,90 @@ def latih_dan_prediksi(seed: int, final_run: bool = False):
 
     # Pastikan bentuk masukan sesuai (Batch, Channel=1, Tinggi=64 pita, Lebar waktu)
     # Jika menggunakan data dummy/simulasi, sesuaikan tipenya ke float32
-    Xtr_t = torch.tensor(Xtr, dtype=torch.float32)
+    Xtr_t = torch.tensor(Xtr[:, None, :, :], dtype=torch.float32)
     ytr_t = torch.tensor(ytr, dtype=torch.long)
-    Xva_t = torch.tensor(Xva, dtype=torch.float32)
+    Xva_t = torch.tensor(Xva[:, None, :, :], dtype=torch.float32)
 
     train_dataset = torch.utils.data.TensorDataset(Xtr_t, ytr_t)
     train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=32, shuffle=True)
 
-    # 2. Inisialisasi Model, Loss, dan Optimizer
-    model = CNNModel(num_classes=len(np.unique(ytr)))
+    # 2. Inisialisasi model untuk seluruh ID kelas, termasuk kelas "lain" (10).
+    model = CNNModel(num_classes=int(np.max(ytr)) + 1)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=0.001)
 
-    # 3. Training singkat (1 epoch untuk pengujian kerangka)
-    model.train()
-    for batch_X, batch_y in train_loader:
-        optimizer.zero_grad()
-        outputs = model(batch_X)
-        loss = criterion(outputs, batch_y)
-        loss.backward()
-        optimizer.step()
+    # 3. Latih dengan validasi dan early stopping; data uji tidak disentuh.
+    best_loss, best_state, menunggu, epoch_terbaik = float("inf"), None, 0, 0
+    for epoch in range(1, epochs + 1):
+        model.train()
+        for batch_X, batch_y in train_loader:
+            optimizer.zero_grad()
+            loss = criterion(model(batch_X), batch_y)
+            loss.backward()
+            optimizer.step()
 
-    # 4. Evaluasi / Prediksi Validasi
+        model.eval()
+        with torch.no_grad():
+            loss_val = float(criterion(model(Xva_t), torch.tensor(yva, dtype=torch.long)).item())
+        if loss_val < best_loss:
+            best_loss, epoch_terbaik, menunggu = loss_val, epoch, 0
+            best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+        else:
+            menunggu += 1
+            if menunggu >= patience:
+                break
+
+    if best_state is not None:
+        model.load_state_dict(best_state)
     model.eval()
     with torch.no_grad():
-        val_outputs = model(Xva_t)
-        pred_val = torch.softmax(val_outputs, dim=1).numpy()
-
-    # Prediksi Test (jika tersedia)
-    pred_test = None
-    if Xte is not None:
-        Xte_t = torch.tensor(Xte, dtype=torch.float32)
-        with torch.no_grad():
-            test_outputs = model(Xte_t)
-            pred_test = torch.softmax(test_outputs, dim=1).numpy()
-
-    return pred_val, pred_test
+        pred_val = model(Xva_t).argmax(dim=1).numpy()
+    return pred_val, epoch_terbaik
 
 def main():
     parser = argparse.ArgumentParser(description="CNN Model Runner - NIM 123450014")
     parser.add_argument("--seed", type=int, default=1, help="Random seed")
-    parser.add_argument("--final", action="store_true", help="Run final evaluation")
+    parser.add_argument("--final", action="store_true", help="Tidak dipakai pada Sprint 1; uji ditahan")
     args = parser.parse_args()
 
     NIM = "123450014"
-    print(f"[*] Menjalankan kerangka CNN untuk NIM {NIM} (Seed: {args.seed})...")
+    print(f"[*] Melatih CNN NIM {NIM} pada data protokol (seed {args.seed}); split uji ditahan...")
     
     t0 = time.time()
-    pred_val, pred_test = latih_dan_prediksi(args.seed, args.final)
+    pred_val, epoch_terbaik = latih_dan_prediksi(args.seed)
 
     # 5. Menyimpan hasil keluaran melalui modul evaluasi / direktori target
     out_dir = root_dir / "results" / NIM
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    np.save(out_dir / "pred_val.npy", np.asarray(pred_val).argmax(1))
+    np.save(out_dir / "pred_val.npy", np.asarray(pred_val, dtype=np.int64))
     print(f"[+] Sukses menyimpan: {out_dir / 'pred_val.npy'}")
-
-    if args.final and pred_test is not None:
-        np.save(out_dir / "pred_test.npy", np.asarray(pred_test).argmax(1))
-        print(f"[+] Sukses menyimpan: {out_dir / 'pred_test.npy'}")
 
     perintah = [sys.executable, "-m", "src.common.evaluate", "--nim", NIM, "--model", "cnn",
                 "--seed", str(args.seed), "--pred-val", str(out_dir / "pred_val.npy"),
                 "--durasi", f"{time.time() - t0:.1f}", "--perangkat", "cpu laptop"]
-    if args.final and pred_test is not None:
-        perintah += ["--pred-test", str(out_dir / "pred_test.npy")]
     import subprocess
-    subprocess.run(perintah, check=True, cwd=root_dir)
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    subprocess.run(perintah, check=True, cwd=root_dir, env=env)
+
+    # Metrik utama Sprint 1 adalah akurasi validasi per penutur. Simpan bersama
+    # metrik baku evaluator tanpa mengevaluasi data uji.
+    _, grup_val, _ = data.penutur()
+    _, _, Xva, yva, _, _ = data.muat()
+    y_pred = np.asarray(pred_val, dtype=np.int64)
+    skor = {}
+    for penutur in sorted(set(np.asarray(grup_val).astype(str))):
+        mask = np.asarray(grup_val).astype(str) == penutur
+        skor[penutur] = float(np.mean(np.asarray(yva)[mask] == y_pred[mask]))
+    path_metrics = out_dir / "metrics.json"
+    hasil = json.loads(path_metrics.read_text(encoding="utf-8"))
+    hasil["metrik"]["val_acc_per_penutur"] = float(np.mean(list(skor.values())))
+    for penutur, nilai in skor.items():
+        hasil["metrik"][f"val_acc_{penutur}"] = nilai
+    hasil["epoch_terbaik"] = epoch_terbaik
+    path_metrics.write_text(json.dumps(hasil, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("[+] Akurasi validasi per penutur:", json.dumps(skor, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

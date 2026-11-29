@@ -1,7 +1,7 @@
 {
   "metrik": {
     "val_acc": 0.136364,
-    "val_macro_f1": 0.058559,
+    "val_macro_f1": 0.059163,
     "val_acc_per_penutur": 0.136364,
     "val_acc_P06": 0.136364
   },
@@ -11,6 +11,6 @@
   "model": "cnn",
   "n_val": 66,
   "n_test": 0,
-  "durasi_detik": 32.5,
+  "durasi_detik": 31.4,
   "epoch_terbaik": 19
 }

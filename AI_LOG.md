@@ -7,3 +7,4 @@ melainkan "mengerti atau tidak" — isi kolom terakhir dengan apa yang Anda ubah
 | Tanggal | Siapa (NIM) | Alat | Untuk apa | Apa yang diubah dari keluarannya |
 |---|---|---|---|---|
 | 2026-11-03 | 12345678 | Copilot | kerangka DataLoader | ganti normalisasi, tambah seed worker |
+| 2026-12-09 | 123450014 | Codex | runner CNN Sprint 2, rancangan ablation label +2 dan fitur delta/augmentasi, dokumentasi | implementasi dipisah sebagai varian G0/G1 dan F0/F1; data/protokol sumber tetap beku; training belum berjalan karena dependensi Python tidak tersedia dan jaringan instalasi diblokir |

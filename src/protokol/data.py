@@ -12,6 +12,7 @@ Dua mode:
 """
 from __future__ import annotations
 
+import os  # sprint 2: GESER dibaca dari variabel lingkungan
 import sys
 import wave
 from math import gcd
@@ -32,6 +33,8 @@ SR = 16000
 N_MEL, N_FFT, HOP = 64, 512, 160
 BUANG_AWAL = 1.0      # detik pertama kondisi dibuang (peralihan)
 MARGIN = 0.25         # detik; menutup ketidaktelitian jam (~250 ms) dan latensi mikrofon
+# lama: GESER = 0
+GESER = int(os.environ.get("GESER_LABEL", "0"))  # sprint 2: geser label (jumlah baris); bawaan 0 = tanpa geser
 DURASI_KONDISI = 2.5
 N_UJI, N_VAL = 2, 1   # jumlah partisipan untuk uji dan validasi
 SEED_SPLIT = 2026
@@ -146,7 +149,12 @@ def _muat_nyata():
     audio = _Audio()
     X, y, g = [], [], []
     dibuang = 0
-    for idx_baris, r in enumerate(lab.to_dict("records")):
+    # sprint 2: daftar angka dan penutur per baris, untuk geser label
+    records = lab.to_dict("records")
+    angka_baris = [rr[k["angka"]] for rr in records]
+    penutur_baris = [str(rr[k["partisipan"]]) for rr in records]
+    # lama: for idx_baris, r in enumerate(lab.to_dict("records")):
+    for idx_baris, r in enumerate(records):
         t0 = float(r[k["t0"]])
         t1 = float(r.get(k["t1"], t0 + DURASI_KONDISI))
         # Buang 1 detik pertama setiap kondisi (peralihan)
@@ -155,7 +163,12 @@ def _muat_nyata():
         if w is None:
             dibuang += 1
             continue
-        a = r[k["angka"]]
+        # lama: a = r[k["angka"]]
+        sumber = idx_baris + GESER  # sprint 2: audio baris i dipasangkan dengan angka baris i+GESER
+        if not (0 <= sumber < len(records)) or penutur_baris[sumber] != penutur_baris[idx_baris]:
+            dibuang += 1  # sprint 2: pasangan di luar penutur yang sama dibuang
+            continue
+        a = angka_baris[sumber]  # sprint 2
         a = KATA.index(str(a).strip().lower()) if str(a).strip().lower() in KATA else int(a)
         partisipan = str(r[k["partisipan"]])
         X.append(log_mel(w)); y.append(a); g.append(partisipan)

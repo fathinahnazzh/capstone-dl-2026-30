@@ -43,18 +43,22 @@ Tebakan acak untuk 11 kelas sekitar 0,09, jadi hasil masih mendekati acak.
 - Masukan sudah terstandardisasi di data.py (rata-rata 0, simpangan baku 1,
   min -7,48, maks 6,42), jadi skala masukan bukan penyebab hasil rendah.
 - Data Sprint 1 memakai pemasangan label tanpa geser (G0): angka diambil dari
-  baris label.csv yang sama dengan waktu audionya. Belum ada opsi geser label
-  di data.py. Sprint 2 memakai data Sprint 1 apa adanya.
+  baris label.csv yang sama dengan waktu audionya. Sprint 2 memakai data
+  Sprint 1 apa adanya (tidak ada pengambilan data ulang); geser label diuji
+  sebagai ablation 3 lewat opsi baru di data.py (bawaan 0).
 - Validasi hanya satu penutur (P06) dengan 66 data, jadi satu data benar
   mengubah akurasi sekitar 0,015. Selisih kecil antar varian tidak dapat
   dibedakan dari variasi acak.
 - Hasil LOO (V1) menunjukkan P06 termasuk penutur dengan skor tertinggi, jadi
   angka Sprint 1 pada satu penutur terlalu optimistis. Rata-rata enam penutur
   (0,0859) berada di bawah tebakan acak.
+- Label tampaknya tertinggal sekitar dua kondisi dari audio: geser -2 menaikkan
+  akurasi LOO dari 0,086 menjadi 0,177 pada semua enam penutur (ablation 3).
 
 ## Ablation (>= 2) (sprint 2)
 
-Dijalankan dengan satu seed (seed 1), data Sprint 1, tanpa `--final`.
+Ablation 1 dan 2 dijalankan dengan satu seed (seed 1), data Sprint 1, tanpa
+`--final`.
 
 Ablation 1: augmentasi (pilihan pembimbing nomor 2)
 
@@ -86,21 +90,75 @@ awal, sehingga pada putaran yang menahan salah satu dari mereka ada kebocoran
 statistik ringan. Penutur P01 dan P02 tidak dipakai karena termasuk penutur
 uji.
 
+Ablation 3: geser label (pilihan pembimbing nomor 1), LOO enam penutur, seed 1
+
+Definisi: audio baris i di label.csv dipasangkan dengan angka baris i+GESER,
+dalam penutur yang sama. GESER negatif berarti label lebih awal dari audio;
+-2 berarti audio baris i dipasangkan dengan angka baris i-2. Baris di ujung
+urutan penutur yang tidak punya pasangan dibuang (8 penutur x |GESER| kondisi).
+
+Pembimbing (Ardika Satria, lewat pesan) mengizinkan koreksi karena label bisa
+terlalu cepat atau terlalu lambat; arah geser tidak dijawab sehingga diuji
+dua arah.
+
+| Varian | Pasangan audio-label | Kondisi dibuang | Akurasi per penutur (LOO) | Kesimpulan |
+|---|---|---|---|---|
+| G0 | baris i dengan baris i | 0 | 0,0859 ± 0,0298 | Sprint 1; mendekati tebakan acak. |
+| G+2 | baris i dengan baris i+2 | 16 | 0,1016 ± 0,0257 | Tidak membantu. |
+| G-1 | baris i dengan baris i-1 | 8 | 0,0885 ± 0,0460 | Tidak membantu. |
+| G-2 | baris i dengan baris i-2 | 16 | 0,1772 ± 0,0630 | Terbaik; naik pada keenam penutur. |
+| G-3 | baris i dengan baris i-3 | 24 | 0,1129 ± 0,0456 | Turun dari G-2. |
+
+Akurasi per penutur G-2: P03 0,1270; P04 0,2540; P05 0,2381; P06 0,2063;
+P07 0,1270; P08 0,1111. Puncak tajam di -2 dengan tetangga -1 dan -3 yang
+turun mendekati acak mendukung dugaan bahwa label tertinggal sekitar dua
+kondisi dari audio.
+
+Perintah: `python models/123450092/run.py --seed 1 --loo ya --geser N`
+(sekitar 50 detik per nilai N).
+
+Perubahan kode: `src/protokol/data.py` mendapat `GESER` yang dibaca dari
+variabel lingkungan `GESER_LABEL` (bawaan 0, sehingga hasil jalur lain tidak
+berubah). `run.py` mengisi variabel itu dari `--geser`, supaya proses
+`src.common.evaluate` (yang memuat label sendiri) memakai label yang sama.
+`src/common/evaluate.py` tidak diubah.
+
 Rencana awal Sprint 1 (A1 tanpa tahap 1, A2 enc dibekukan pada tahap 2,
 A3 Adam diganti SGD) belum dikerjakan dan belum tentu dipakai, karena bukan
 bagian dari pilihan ablation pembimbing untuk kasus tim.
 
-Geser label 0 vs +2 (pilihan pembimbing nomor 1) belum dikerjakan karena
-data.py belum punya opsi geser dan arah geser menunggu konfirmasi pembimbing.
+## Hasil 3 seed konfigurasi akhir (sprint 2)
 
-## Hasil 3 seed konfigurasi akhir
+Validasi P06, seed 1, 2, 3, tanpa `--final`, rerata ± simpangan baku
+(ddof=1).
 
-Belum dikerjakan (Sprint 2). Konfigurasi akhir akan dijalankan dengan seed 1,
-2, 3 dan dilaporkan sebagai rerata ± simpangan baku.
-Sprint 1 baru seed 1: val_acc 0,121212 dan macro-F1 0,117384.
+| Konfigurasi | Seed | val_acc | val_macro_f1 | n_val |
+|---|---|---|---|---|
+| G0 (tanpa geser) | 1 | 0,121212 | 0,117384 | 66 |
+| G0 | 2 | 0,121212 | 0,122806 | 66 |
+| G0 | 3 | 0,136364 | 0,126540 | 66 |
+| G0 | rerata ± sd | 0,1263 ± 0,0087 | 0,1222 ± 0,0046 | |
+| G-2 | 1 | 0,206349 | 0,220313 | 63 |
+| G-2 | 2 | 0,174603 | 0,139266 | 63 |
+| G-2 | 3 | 0,158730 | 0,158612 | 63 |
+| G-2 | rerata ± sd | 0,1799 ± 0,0242 | 0,1727 ± 0,0423 | |
+
+Perintah: `python models/123450092/run.py --seed N` (G0) dan
+`python models/123450092/run.py --seed N --geser -2` (G-2).
+
+G-2 lebih tinggi pada ketiga seed, tetapi selisihnya mengecil (0,085; 0,053;
+0,022) dan simpangan bakunya lebih besar. Validasi hanya satu penutur (P06),
+jadi bukti yang lebih kuat adalah LOO (0,177 vs 0,086; naik pada semua enam
+penutur). n_val berbeda (63 vs 66) karena dua baris di ujung tiap penutur
+tidak punya pasangan, sehingga angka G-2 tidak setara dengan jalur lain yang
+n_val-nya 66.
+
+Konfigurasi akhir: G-2 (geser -2). Pembimbing mengizinkan koreksi label karena label bisa terlalu cepat atau terlalu lambat. Jalur lain tetap memakai G0, sehingga angka G-2 (n_val 63) belum setara
+langsung dengan jalur lain (n_val 66); G0 tetap dilaporkan sebagai pembanding.
 
 data_hash: af5a352a52c42d82a633df8eae6c1129 (dihitung ulang dengan
-manifest.data_hash dan sama dengan metrics.json).
+manifest.data_hash dan sama dengan metrics.json). Hash ini dihitung dari
+manifest dan seed split, bukan dari geser, sehingga sama untuk G0 dan G-2.
 
 Pembanding non-DL: baseline di results/baseline val_acc 0,100, macro-F1 0,018.
 Transformer (123450072) val_acc 0,100, macro-F1 0,019. Keduanya berhash

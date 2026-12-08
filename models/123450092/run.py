@@ -1,12 +1,12 @@
 """run.py jalur autoencoder (ae) - Tim 30, pengenalan angka lisan 0-9 dan lain.
 
     python models/123450092/run.py --seed 1 [--final]
-    python models/123450092/run.py --seed 1 --aug ya      # sprint 2
-    python models/123450092/run.py --seed 1 --loo ya      # sprint 2
+    python models/123450092/run.py --seed 1 [--aug ya] [--loo ya] [--geser N]   # sprint 2
 """
 from __future__ import annotations
 
 import argparse
+import os  # sprint 2: meneruskan GESER_LABEL ke proses anak (src.common.evaluate)
 import subprocess
 import sys
 import time
@@ -114,7 +114,11 @@ def main() -> None:
                     help="ablation sprint 2: augmentasi log-mel pada tahap klasifikasi")  # sprint 2
     ap.add_argument("--loo", choices=["tidak", "ya"], default="tidak",
                     help="ablation sprint 2: validasi silang antar penutur (tidak menulis metrics.json)")  # sprint 2
+    ap.add_argument("--geser", type=int, default=0,
+                    help="ablation sprint 2: geser label (jumlah baris); 0 = tanpa geser")  # sprint 2
     a = ap.parse_args()
+    data.GESER = a.geser  # sprint 2: harus diatur sebelum data.muat() dipanggil
+    os.environ["GESER_LABEL"] = str(a.geser)  # sprint 2: diwarisi proses anak (src.common.evaluate)
     if a.loo == "ya":  # sprint 2
         t_loo = time.time()
         hasil = loo(a.seed, a.aug == "ya")

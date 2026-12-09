@@ -35,11 +35,28 @@ Dipilih berdasarkan akurasi validasi, bukan data uji. Anggaran: maksimal 20 meni
 
 ## Ablation (>= 2)
 
-| Ablation | Perubahan | Akurasi val | Kesimpulan |
-|---|---|---|---|
-| A1 | Tanpa SpecAugment vs dengan SpecAugment | (isi) | (isi) |
-| A2 | Tanpa positional embedding | (isi) | (isi) |
-| A3 | Token CLS vs rata-rata token | (isi) | (isi) |
+| ID | Variasi | Val Accuracy | Val Macro F1 | Train Accuracy |
+|---|---|---:|---:|---:|
+| A0 | Baseline Transformer | 0.1364 | 0.1333 | 0.9970 |
+| A1 | Baseline + SpecAugment | 0.0606 | 0.0501 | 0.8485 |
+| A2 | Tanpa Positional Embedding | 0.1061 | 0.0954 | 0.9970 |
+
+## 2. Analisis
+
+### A0 — Baseline Transformer
+Model memperoleh akurasi validasi 13.64% dan
+macro F1 13.33%, sedangkan akurasi latih mencapai
+99.70%. Perbedaan ini mengindikasikan overfitting.
+
+### A1 — SpecAugment
+Penggunaan SpecAugment menghasilkan akurasi validasi
+6.06% dan macro F1 5.01%. Hasil ini lebih rendah
+dibandingkan baseline.
+
+### A2 — Tanpa Positional Embedding
+Penghilangan positional embedding menghasilkan
+akurasi validasi 10.61% dan macro F1 9.54%.
+Hasil ini juga lebih rendah dibandingkan baseline.
 
 ## Hasil 3 seed konfigurasi akhir
 

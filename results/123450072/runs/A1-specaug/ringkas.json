@@ -1,0 +1,48 @@
+{
+  "mode": "val",
+  "seed": 1,
+  "val_acc": 0.0606,
+  "val_macro_f1": 0.0501,
+  "acc_latih": 0.8485,
+  "sebaran_prediksi": [
+    7,
+    12,
+    3,
+    8,
+    1,
+    8,
+    2,
+    4,
+    5,
+    8,
+    8
+  ],
+  "durasi_detik": 28.6,
+  "konfigurasi": {
+    "seed": 1,
+    "tag": "A1-specaug",
+    "final": false,
+    "loo": false,
+    "data_arg": [],
+    "epoch": 60,
+    "batch": 32,
+    "lr": 0.001,
+    "wd": 0.01,
+    "warmup": 5,
+    "patch": 4,
+    "layer": 2,
+    "dmodel": 64,
+    "head": 4,
+    "ff": 128,
+    "dropout": 0.1,
+    "specaug": true,
+    "mask_f": 8,
+    "mask_t": 10,
+    "nopos": false
+  },
+  "per_penutur": {
+    "P06": 0.0606
+  },
+  "rata_penutur": 0.0606,
+  "data_hash": "af5a352a52c42d82a633df8eae6c1129"
+}

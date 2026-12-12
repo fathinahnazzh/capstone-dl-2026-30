@@ -29,11 +29,13 @@ KELUAR = Path(__file__).resolve().parent / "artefak"
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--geser", type=int, default=-2, help="geser label konfigurasi akhir (0 = tanpa geser)")
+    ap.add_argument("--geser", type=int, default=None,
+                    help="tanpa opsi ini: protokol bawaan (geser +2, audio kontinu, HPF 80 Hz); 0 = protokol Sprint 1")
     ap.add_argument("--ulang", type=int, default=200, help="jumlah pengulangan ukur latensi")
     a = ap.parse_args()
 
-    os.environ["GESER_LABEL"] = str(a.geser)  # harus sebelum src.protokol.data di-import
+    if a.geser is not None:  # tanpa --geser, protokol bawaan berlaku (jangan mematikan koreksi)
+        os.environ["GESER_LABEL"] = str(a.geser)  # harus sebelum src.protokol.data di-import
     from src.protokol import data  # noqa: E402
     import torch  # noqa: E402
     import onnxruntime as ort  # noqa: E402
@@ -107,7 +109,8 @@ def main() -> None:
 
     y_val = np.asarray(yva)
     ringkasan = {
-        "nim": NIM, "model": "ae", "seed": a.seed, "geser": a.geser,
+        "nim": NIM, "model": "ae", "seed": a.seed,
+        "geser": a.geser if a.geser is not None else "bawaan protokol",
         "n_val": int(len(y_val)),
         "val_acc_onnx": round(float((pred_ort == y_val).mean()), 6),
         "pred_torch_sama_onnx": bool((pred_torch == pred_ort).all()),

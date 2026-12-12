@@ -1,7 +1,10 @@
 """inferensi.py jalur autoencoder (ae) - Tim 30: memuat ae.onnx lalu menampilkan prediksi vs label
 pada contoh data VALIDASI (bukan data uji).
 
-    python models/123450092/inferensi.py [--n 5] [--geser -2]
+    python models/123450092/inferensi.py [--n 5] [--geser N]
+
+Tanpa --geser, protokol bawaan src/protokol/data.py berlaku (geser +2, audio kontinu, HPF 80 Hz);
+opsi ini harus sama dengan yang dipakai saat ekspor.
 
 Aturan pemilihan contoh (tetap, tanpa memilih yang benar saja): n contoh pertama dengan kelas
 berbeda menurut urutan data validasi. Masukan adalah log-mel 64 x 101 yang sudah dinormalisasi
@@ -25,10 +28,14 @@ BERKAS = Path(__file__).resolve().parent / "artefak" / "ae.onnx"
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=5, help="jumlah contoh (3 sampai 5)")
-    ap.add_argument("--geser", type=int, default=-2, help="harus sama dengan geser saat ekspor")
+    # lama: ap.add_argument("--geser", type=int, default=-2, help="harus sama dengan geser saat ekspor")
+    ap.add_argument("--geser", type=int, default=None,
+                    help="harus sama dengan saat ekspor; tanpa opsi = protokol bawaan")  # sprint 2
     a = ap.parse_args()
 
-    os.environ["GESER_LABEL"] = str(a.geser)  # harus sebelum src.protokol.data di-import
+    # lama: os.environ["GESER_LABEL"] = str(a.geser)
+    if a.geser is not None:  # sprint 2: tanpa --geser, jangan mematikan koreksi protokol bawaan
+        os.environ["GESER_LABEL"] = str(a.geser)  # harus sebelum src.protokol.data di-import
     from src.protokol import data  # noqa: E402
     import onnxruntime as ort  # noqa: E402
 
@@ -44,7 +51,9 @@ def main() -> None:
         if len(pilih) == a.n:
             break
 
-    print(f"Model: {BERKAS.name}, geser {a.geser}, data validasi n={len(yva)} (bukan data uji)")
+    geser_txt = a.geser if a.geser is not None else "bawaan protokol"  # sprint 2
+    # lama: print(f"Model: {BERKAS.name}, geser {a.geser}, data validasi n={len(yva)} (bukan data uji)")
+    print(f"Model: {BERKAS.name}, geser {geser_txt}, data validasi n={len(yva)} (bukan data uji)")
     print()
     print("| No | Indeks val | Penutur | Label | Prediksi | Benar | Latensi (ms) |")
     print("|---|---|---|---|---|---|---|")

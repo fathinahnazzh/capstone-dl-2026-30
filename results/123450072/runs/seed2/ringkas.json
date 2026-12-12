@@ -1,0 +1,48 @@
+{
+  "mode": "val",
+  "seed": 2,
+  "val_acc": 0.2031,
+  "val_macro_f1": 0.1748,
+  "acc_latih": 0.9969,
+  "sebaran_prediksi": [
+    10,
+    2,
+    7,
+    22,
+    8,
+    1,
+    0,
+    1,
+    5,
+    2,
+    6
+  ],
+  "durasi_detik": 23.7,
+  "konfigurasi": {
+    "seed": 2,
+    "tag": "",
+    "final": false,
+    "loo": false,
+    "data_arg": [],
+    "epoch": 60,
+    "batch": 32,
+    "lr": 0.001,
+    "wd": 0.01,
+    "warmup": 5,
+    "patch": 4,
+    "layer": 2,
+    "dmodel": 64,
+    "head": 4,
+    "ff": 128,
+    "dropout": 0.1,
+    "specaug": false,
+    "mask_f": 8,
+    "mask_t": 10,
+    "nopos": false
+  },
+  "per_penutur": {
+    "P06": 0.2031
+  },
+  "rata_penutur": 0.2031,
+  "data_hash": "af5a352a52c42d82a633df8eae6c1129"
+}

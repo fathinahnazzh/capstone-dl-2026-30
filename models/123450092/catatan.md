@@ -1,6 +1,9 @@
 # Catatan model 123450092
 
 Jalur AE (autoencoder dua tahap), Sprint 1 (seed 1) dan Sprint 2 (ablation). (sprint 2)
+
+Catatan pembaruan (12 Des 2026): seluruh angka di berkas ini (Sprint 1 dan Sprint 2, termasuk G0, G-2, LOO, dan pembanding non-DL) dihitung di protokol lama (audio belum kontinu, tanpa HPF, tanpa koreksi geser +2, n_val 63 atau 66). Di protokol Sprint 2 (koreksi geser +2, audio kontinu, HPF 80 Hz; 3 seed, n_val 64) jalur AE mencapai val_acc 0,1094 ± 0,0271 dan macro-F1 sekitar 0,10, setara tebakan acak dan baseline Random Forest (0,1111 ± 0,0311). Temuan geser -2 di bawah belum direplikasi di protokol baru. Berkas ini dipertahankan sebagai catatan riwayat.
+
 enc: Linear 6.464 -> 256 -> 64. dec: Linear 64 -> 256 -> 6.464.
 kepala: Linear 64 -> 11. Tahap 1 melatih enc dan dec untuk membangun ulang
 input (MSE, tanpa label, 40 epoch). Tahap 2 melatih enc dan kepala untuk
@@ -132,6 +135,8 @@ bagian dari pilihan ablation pembimbing untuk kasus tim.
 Validasi P06, seed 1, 2, 3, tanpa `--final`, rerata ± simpangan baku
 (ddof=1).
 
+Catatan: tabel ini dari protokol lama. Hasil di protokol Sprint 2: seed 1 0,0938; seed 2 0,1406; seed 3 0,0938 (rerata 0,1094 ± 0,0271; n_val 64).
+
 | Konfigurasi | Seed | val_acc | val_macro_f1 | n_val |
 |---|---|---|---|---|
 | G0 (tanpa geser) | 1 | 0,121212 | 0,117384 | 66 |
@@ -155,6 +160,8 @@ n_val-nya 66.
 
 Konfigurasi akhir: G-2 (geser -2). Pembimbing mengizinkan koreksi label karena label bisa terlalu cepat atau terlalu lambat. Jalur lain tetap memakai G0, sehingga angka G-2 (n_val 63) belum setara
 langsung dengan jalur lain (n_val 66); G0 tetap dilaporkan sebagai pembanding.
+
+Pembaruan: konfigurasi akhir "G-2" di atas tidak dipakai lagi. Protokol Sprint 2 menerapkan koreksi geser +2 untuk semua jalur, dan AE dilaporkan pada protokol itu.
 
 data_hash: af5a352a52c42d82a633df8eae6c1129 (dihitung ulang dengan
 manifest.data_hash dan sama dengan metrics.json). Hash ini dihitung dari

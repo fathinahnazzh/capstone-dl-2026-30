@@ -127,17 +127,17 @@ pencarian, ≥ 2 ablation, 3 seed pada konfigurasi akhir.
 
 Tujuan: satu ucapan menjadi angka 0 sampai 9 (atau kelas `lain`). Purwarupa ini mengubah log-mel 64 x 101 (sudah dinormalisasi oleh `src.protokol.data.muat()`) menjadi satu kelas. Belum ada jalur dari suara mikrofon ke log-mel; masukan diambil dari data validasi.
 
-**Jalur terpilih:** autoencoder dua tahap (encoder + kepala klasifikasi; dekoder dibuang saat ekspor), dengan koreksi geser label -2 (audio baris i dipasangkan dengan angka baris i-2).
+**Jalur terpilih:** autoencoder dua tahap (encoder + kepala klasifikasi; dekoder dibuang saat ekspor), dilatih di protokol Sprint 2 (koreksi geser +2, audio kontinu, HPF 80 Hz).
 
-**Alasan pemilihan (akurasi dan latensi/ukuran):**
-- Akurasi: val_acc 0,1799 ± 0,0242 dan macro-F1 0,1727 ± 0,0423 (3 seed, validasi satu penutur P06, n_val 63), di atas pembanding non-DL Random Forest MFCC + delta (0,1111 ± 0,0311) dan tebakan acak (0,091). Akurasi LOO enam penutur 0,1772 ± 0,0630. Perbandingan belum setara penuh: n_val berbeda (63 vs 66) dan jalur lain belum memakai koreksi geser.
-- Latensi dan ukuran: median 0,131 ms per contoh (p95 0,163 ms) di CPU laptop dan 6.532,7 KB (1.672.203 parameter), sehingga layak dijalankan di CPU.
-- Batas: AE bukan jalur dengan akurasi tertinggi pada seed 1 (Transformer dan TL 0,2121 pada hasil komparasi tanpa geser), akurasinya masih rendah untuk 11 kelas, dan modelnya lebih besar daripada model non-DL.
+**Catatan pemilihan jalur (diperbarui setelah protokol Sprint 2):**
+- Akurasi: di protokol baru (3 seed, n_val 64) val_acc 0,1094 ± 0,0271 dan macro-F1 sekitar 0,10, setara tebakan acak (0,091) dan baseline Random Forest MFCC + delta (0,1111 ± 0,0311). Angka lama 0,1799 ± 0,0242 (geser -2, n_val 63) berasal dari protokol lama dan belum direplikasi di protokol baru.
+- Latensi dan ukuran: median 0,259 ms per contoh (p95 0,284 ms, bervariasi antar-run) di CPU laptop dan 6.532,7 KB (1.672.203 parameter).
+- Batas: karena akurasinya setara tebakan acak, purwarupa ini menunjukkan alur ekspor ONNX dan inferensi, bukan keunggulan akurasi. Pemilihan jalur purwarupa final menunggu hasil `run_all.py` 3 seed dan keputusan tim.
 
 **Artefak** (`models/123450092/`):
 - `artefak/ae.onnx`: model ONNX (masukan `log_mel` berukuran 1 x 6464, keluaran `logit` 11 kelas).
 - `artefak/ringkasan.json`: ukuran, latensi, dan pemeriksaan keselarasan dengan model PyTorch.
-- `ekspor.py`: melatih ulang (seed 1, geser -2), mengekspor ke ONNX, dan mengukur ukuran dan latensi.
+- `ekspor.py`: melatih ulang (seed 1, protokol bawaan), mengekspor ke ONNX, dan mengukur ukuran dan latensi.
 - `inferensi.py`: memuat ONNX dan mencetak prediksi vs label.
 
 **Reproduksi:**
@@ -152,22 +152,22 @@ python models/123450092/inferensi.py
 
 | Ukuran berkas | Parameter | Latensi median | Latensi p95 |
 |---|---|---|---|
-| 6.532,7 KB | 1.672.203 | 0,131 ms | 0,163 ms |
+| 6.532,7 KB | 1.672.203 | 0,259 ms | 0,284 ms |
 
 **Contoh inferensi** (data validasi penutur P06, bukan data uji; lima kelas pertama menurut urutan validasi, tidak dipilih dari yang benar saja):
 
 | No | Indeks val | Penutur | Label | Prediksi | Benar |
 |---|---|---|---|---|---|
-| 1 | 0 | P06 | dua | lain | tidak |
-| 2 | 1 | P06 | delapan | dua | tidak |
-| 3 | 2 | P06 | tujuh | lima | tidak |
-| 4 | 3 | P06 | enam | enam | ya |
-| 5 | 7 | P06 | empat | enam | tidak |
+| 1 | 0 | P06 | tujuh | lain | tidak |
+| 2 | 1 | P06 | lain | lain | ya |
+| 3 | 2 | P06 | enam | dua | tidak |
+| 4 | 4 | P06 | delapan | nol | tidak |
+| 5 | 6 | P06 | empat | lain | tidak |
 
-1 dari 5 contoh benar. Ini contoh kecil dan sejalan dengan akurasi validasi sekitar 0,2; bukan ukuran akurasi.
+1 dari 5 contoh benar. Ini contoh kecil dan sejalan dengan akurasi validasi sekitar 0,1; bukan ukuran akurasi.
 
-**Batas purwarupa:** validasi hanya satu penutur (P06); geser -2 membuat n_val 63 (bukan 66); data uji tidak dipakai.
+**Batas purwarupa:** validasi hanya satu penutur (P06); n_val 64 setelah 17 kondisi dibuang pada protokol baru; data uji tidak dipakai.
 
-**Catatan geser:** arahan kasus menyebut koreksi "geser +2", sedangkan di sini koreksi terbaik adalah -2 menurut definisi kode (audio baris i dipasangkan dengan angka baris i-2), sehingga tandanya mungkin berlawanan dengan istilah pada arahan kasus. Opsi geser tersedia lewat `--geser N` pada `models/123450092/run.py` dan variabel lingkungan `GESER_LABEL` pada `src/protokol/data.py` (bawaan 0, jalur lain tidak berubah).
+**Catatan geser:** protokol Sprint 2 sudah menerapkan koreksi geser +2 pada `src.protokol.data`. Temuan lama bahwa geser -2 terbaik (0,1799) berasal dari protokol sebelum audio dibuat kontinu dan belum direplikasi. Opsi geser tersedia lewat `--geser N` pada `models/123450092/run.py`.
 
 Lisensi: MIT. Repo ini masuk Galeri Capstone sebagai portofolio setelah semester berakhir.

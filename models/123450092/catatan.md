@@ -2,7 +2,7 @@
 
 Jalur AE (autoencoder dua tahap), Sprint 1 (seed 1) dan Sprint 2 (ablation). (sprint 2)
 
-Catatan pembaruan (12 Des 2026): seluruh angka di berkas ini (Sprint 1 dan Sprint 2, termasuk G0, G-2, LOO, dan pembanding non-DL) dihitung di protokol lama (audio belum kontinu, tanpa HPF, tanpa koreksi geser +2, n_val 63 atau 66). Di protokol Sprint 2 (koreksi geser +2, audio kontinu, HPF 80 Hz; 3 seed, n_val 64) jalur AE mencapai val_acc 0,1094 ± 0,0271 dan macro-F1 sekitar 0,10, setara tebakan acak dan baseline Random Forest (0,1111 ± 0,0311). Temuan geser -2 di bawah belum direplikasi di protokol baru. Berkas ini dipertahankan sebagai catatan riwayat.
+Catatan pembaruan (12 Des 2026): seluruh angka di berkas ini (Sprint 1 dan Sprint 2, termasuk G0, G-2, LOO, dan pembanding non-DL) dihitung di protokol lama (audio belum kontinu, tanpa HPF, tanpa koreksi geser +2, n_val 63 atau 66). Di protokol Sprint 2 (koreksi geser +2, audio kontinu, HPF 80 Hz; 3 seed, n_val 64) jalur AE mencapai val_acc 0,1042 ± 0,0180 dan macro-F1 0,0974 ± 0,0134, setara tebakan acak perbandingan seluruh jalur ada di reports/hasil_komparasi.md. Temuan geser -2 di bawah belum direplikasi di protokol baru. Berkas ini dipertahankan sebagai catatan riwayat.
 
 enc: Linear 6.464 -> 256 -> 64. dec: Linear 64 -> 256 -> 6.464.
 kepala: Linear 64 -> 11. Tahap 1 melatih enc dan dec untuk membangun ulang
@@ -135,7 +135,7 @@ bagian dari pilihan ablation pembimbing untuk kasus tim.
 Validasi P06, seed 1, 2, 3, tanpa `--final`, rerata ± simpangan baku
 (ddof=1).
 
-Catatan: tabel ini dari protokol lama. Hasil di protokol Sprint 2: seed 1 0,0938; seed 2 0,1406; seed 3 0,0938 (rerata 0,1094 ± 0,0271; n_val 64).
+Catatan: tabel ini dari protokol lama. Hasil di protokol Sprint 2: seed 1 0,1250; seed 2 0,0938; seed 3 0,0938 (rerata 0,1042 ± 0,0180; n_val 64).
 
 | Konfigurasi | Seed | val_acc | val_macro_f1 | n_val |
 |---|---|---|---|---|

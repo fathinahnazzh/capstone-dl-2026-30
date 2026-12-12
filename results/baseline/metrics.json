@@ -1,101 +1,15 @@
 {
   "metrik": {
-    "val_acc": 0.106061,
-    "val_macro_f1": 0.097156,
-    "val_acc_per_penutur": 0.106061,
-    "val_acc_P06": 0.106061
+    "val_acc": 0.0625,
+    "val_macro_f1": 0.042616,
+    "val_acc_per_penutur": 0.0625,
+    "val_acc_P06": 0.0625
   },
-  "seed": 3,
+  "seed": 1,
   "data_hash": "af5a352a52c42d82a633df8eae6c1129",
   "perangkat": "cpu laptop",
-  "model": "random_forest_mfcc_delta_delta_stats",
-  "n_val": 66,
+  "model": "baseline",
+  "n_val": 64,
   "n_test": 0,
-  "durasi_detik": 2.5,
-  "konfigurasi_terpilih": "mfcc-delta",
-  "seed_results": [
-    {
-      "metrik": {
-        "val_acc": 0.075758,
-        "val_macro_f1": 0.05879,
-        "val_acc_per_penutur": 0.075758,
-        "val_acc_P06": 0.075758
-      },
-      "seed": 1,
-      "data_hash": "af5a352a52c42d82a633df8eae6c1129",
-      "perangkat": "cpu laptop",
-      "model": "random_forest_mfcc_delta_delta_stats",
-      "n_val": 66,
-      "n_test": 0,
-      "durasi_detik": 3.0
-    },
-    {
-      "metrik": {
-        "val_acc": 0.151515,
-        "val_macro_f1": 0.131214,
-        "val_acc_per_penutur": 0.151515,
-        "val_acc_P06": 0.151515
-      },
-      "seed": 2,
-      "data_hash": "af5a352a52c42d82a633df8eae6c1129",
-      "perangkat": "cpu laptop",
-      "model": "random_forest_mfcc_delta_delta_stats",
-      "n_val": 66,
-      "n_test": 0,
-      "durasi_detik": 2.5
-    },
-    {
-      "metrik": {
-        "val_acc": 0.106061,
-        "val_macro_f1": 0.097156,
-        "val_acc_per_penutur": 0.106061,
-        "val_acc_P06": 0.106061
-      },
-      "seed": 3,
-      "data_hash": "af5a352a52c42d82a633df8eae6c1129",
-      "perangkat": "cpu laptop",
-      "model": "random_forest_mfcc_delta_delta_stats",
-      "n_val": 66,
-      "n_test": 0,
-      "durasi_detik": 2.5
-    }
-  ],
-  "ringkasan_3_seed": {
-    "val_acc": {
-      "mean": 0.11111133333333334,
-      "std": 0.03113315662690752
-    },
-    "val_macro_f1": {
-      "mean": 0.09572000000000001,
-      "std": 0.029584404855711843
-    },
-    "val_acc_per_penutur": {
-      "mean": 0.11111133333333334,
-      "std": 0.03113315662690752
-    },
-    "val_acc_P06": {
-      "mean": 0.11111133333333334,
-      "std": 0.03113315662690752
-    }
-  },
-  "ablation_seed1": {
-    "mfcc": {
-      "metrik": {
-        "val_acc": 0.060606,
-        "val_macro_f1": 0.044722,
-        "val_acc_per_penutur": 0.060606,
-        "val_acc_P06": 0.060606
-      },
-      "durasi_detik": 3.1
-    },
-    "mfcc-delta": {
-      "metrik": {
-        "val_acc": 0.075758,
-        "val_macro_f1": 0.05879,
-        "val_acc_per_penutur": 0.075758,
-        "val_acc_P06": 0.075758
-      },
-      "durasi_detik": 3.2
-    }
-  }
+  "durasi_detik": 5.2
 }

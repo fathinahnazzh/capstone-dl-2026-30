@@ -1,14 +1,47 @@
-# Capstone Deep Learning — starter tim
+# Capstone DL Tim 30: Pengenalan Angka Lisan 0–9
 
-Template repositori tim untuk **Capstone Deep Learning: Satu Kasus, Lima Keluarga Model**
-(Program Studi Sains Data ITERA, Data Science Workbench). Satu tim = satu repositori yang
-dibuat dari template ini; setiap anggota memiliki satu keluarga model dan satu folder.
+**Kasus:** mengenali angka lisan untuk menyetel kecepatan/durasi alat (PWM kipas 0–255) dengan suara.
+**Pertanyaan:** seberapa baik jalur CNN, Transformer, TL, dan AE mengenali 11 kelas (angka 0–9 dan `lain`) dari rekaman meja?
 
-**Kasus dan dataset tiap tim berbeda.** Keduanya ditetapkan tim pengajar (dosen pengampu bersama
-pembimbing) dan tercatat di kartu *Kasus tim* pada Papan Tim Workbench beserta tautan
-datasetnya. Starter ini tidak memuat dataset apa pun; yang dibakukan adalah **cara
-mengevaluasi dan melaporkan**, sehingga lima model tim dibandingkan secara adil dan hasilnya
-dapat direproduksi.
+## Data dan protokol
+- Sumber: rekaman meja 5 V, sesi 23 Nov 2026 (`web-20261123-100451-1bd7`), 33 potongan audio; 8 partisipan × 60 kondisi = 480 kondisi.
+- Label: kolom `angka` di `data/label.csv`, digeser +2 baris dalam penutur yang sama.
+- Pemisahan per penutur (seed 2026): 5 latih, 1 validasi, 2 uji.
+- Praproses: 16 kHz mono, high-pass 80 Hz, jendela 1 detik, log-mel 64 x 101.
+- Rincian: [PROTOKOL.md](src/protokol/PROTOKOL.md).
+
+## Hasil (validasi, 3 seed, rerata ± sb)
+| Jalur | val_acc | macro-F1 |
+|---|---|---|
+| CNN | 0,1198 ± 0,0325 | 0,0481 ± 0,0195 |
+| Transformer | 0,1094 ± 0,0469 | 0,0791 ± 0,0466 |
+| TL | 0,1615 ± 0,0325 | 0,1386 ± 0,0280 |
+| AE | 0,1042 ± 0,0180 | 0,0974 ± 0,0134 |
+
+Pembanding (1 seed): Random Forest 0,0938; MLP 0,0625. Tabel lengkap: [hasil_komparasi.md](reports/hasil_komparasi.md).
+
+**Batas berlaku:** akurasi masih rendah (tebakan acak 0,091), validasi hanya satu penutur, data uji belum dipakai, dan hasil hanya berlaku untuk rekaman meja ini.
+
+## Cara menjalankan ulang
+```bash
+git clone https://github.com/fathinahnazzh/capstone-dl-2026-30.git
+cd capstone-dl-2026-30
+python -m venv .venv && source .venv/bin/activate   # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+# taruh audio-0001.wav s.d. audio-0033.wav di data/audio/ (lihat Reproduksi demo)
+python -m pytest -q
+python run_all.py --seeds 1 2 3
+```
+
+## Anggota
+| Nama | NIM | Jalur | Peran |
+|---|---|---|---|
+| Romauli Oktavia Silaban | 123450014 | CNN | Analis Utama |
+| Fathinah Nur Azizah | 123450072 | Transformer | Anggota |
+| Lia Hana Ichisasmita | 123450089 | Transfer learning | Penjaga Data & Evaluasi |
+| Nadia Faraj Alyafaatin Simbolon | 123450092 | Autoencoder | Reproduksi & Demo |
+
+Purwarupa: [Purwarupa inferensi](#purwarupa-inferensi-jalur-ae) · [Laporan tim](reports/tim.md) · [Pemakaian AI](AI_LOG.md)
 
 ## Struktur
 

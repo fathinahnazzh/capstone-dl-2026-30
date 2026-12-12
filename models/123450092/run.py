@@ -2,6 +2,9 @@
 
     python models/123450092/run.py --seed 1 [--final]
     python models/123450092/run.py --seed 1 [--aug ya] [--loo ya] [--geser N]   # sprint 2
+
+Tanpa --geser, protokol bawaan src/protokol/data.py berlaku (geser +2, audio kontinu, HPF 80 Hz).
+--geser 0 mematikan seluruh koreksi (protokol Sprint 1); --geser N lain memakai geser N dengan koreksi lain tetap aktif.
 """
 from __future__ import annotations
 
@@ -114,11 +117,15 @@ def main() -> None:
                     help="ablation sprint 2: augmentasi log-mel pada tahap klasifikasi")  # sprint 2
     ap.add_argument("--loo", choices=["tidak", "ya"], default="tidak",
                     help="ablation sprint 2: validasi silang antar penutur (tidak menulis metrics.json)")  # sprint 2
-    ap.add_argument("--geser", type=int, default=0,
-                    help="ablation sprint 2: geser label (jumlah baris); 0 = tanpa geser")  # sprint 2
+    # lama: ap.add_argument("--geser", type=int, default=0, help="... 0 = tanpa geser")
+    ap.add_argument("--geser", type=int, default=None,
+                    help="ablation sprint 2: geser label (baris). Tanpa opsi ini protokol bawaan berlaku "
+                         "(geser +2, audio kontinu, HPF 80 Hz); 0 = protokol Sprint 1")  # sprint 2
     a = ap.parse_args()
-    data.GESER = a.geser  # sprint 2: harus diatur sebelum data.muat() dipanggil
-    os.environ["GESER_LABEL"] = str(a.geser)  # sprint 2: diwarisi proses anak (src.common.evaluate)
+    # lama: data.GESER = a.geser
+    # lama: os.environ["GESER_LABEL"] = str(a.geser)   # (bawaan 0 ini mematikan koreksi protokol baru)
+    if a.geser is not None:  # sprint 2: hanya bila diminta; diwarisi proses anak (src.common.evaluate)
+        os.environ["GESER_LABEL"] = str(a.geser)
     if a.loo == "ya":  # sprint 2
         t_loo = time.time()
         hasil = loo(a.seed, a.aug == "ya")

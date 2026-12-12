@@ -1,0 +1,37 @@
+{
+  "mode": "loo",
+  "per_penutur": {
+    "P03": 0.0625,
+    "P04": 0.0625,
+    "P05": 0.1094,
+    "P06": 0.0938,
+    "P07": 0.0625,
+    "P08": 0.0781
+  },
+  "rata_penutur": 0.0781,
+  "std_penutur": 0.0198,
+  "seed": 1,
+  "durasi_detik": 110.2,
+  "konfigurasi": {
+    "seed": 1,
+    "tag": "G1-A1-specaug-loo",
+    "final": false,
+    "loo": true,
+    "data_arg": [],
+    "epoch": 60,
+    "batch": 32,
+    "lr": 0.001,
+    "wd": 0.01,
+    "warmup": 5,
+    "patch": 4,
+    "layer": 2,
+    "dmodel": 64,
+    "head": 4,
+    "ff": 128,
+    "dropout": 0.1,
+    "specaug": true,
+    "mask_f": 8,
+    "mask_t": 10,
+    "nopos": false
+  }
+}

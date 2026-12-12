@@ -1,0 +1,22 @@
+{
+  "seed": [
+    1,
+    2,
+    3
+  ],
+  "data_hash": [
+    "af5a352a52c42d82a633df8eae6c1129"
+  ],
+  "val_acc": {
+    "rerata": 0.1146,
+    "std": 0.0802
+  },
+  "val_macro_f1": {
+    "rerata": 0.0917,
+    "std": 0.0752
+  },
+  "rata_penutur": {
+    "rerata": 0.1146,
+    "std": 0.0802
+  }
+}

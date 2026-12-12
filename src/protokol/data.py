@@ -1,18 +1,22 @@
-"""Pemuat data tim 30: angka lisan 0-9 + kelas 'lain' -> log-mel 64 pita, 1 detik[cite: 1, 3, 5].
+"""Pemuat data tim 30: angka lisan 0-9 + kelas 'lain' -> log-mel 64 pita, 1 detik.
 
-muat() -> (X_train, y_train, X_val, y_val, X_test, y_test), X berbentuk (N, 64, 101)[cite: 5].
+muat(koreksi=None) -> (X_train, y_train, X_val, y_val, X_test, y_test), X berbentuk (N, 64, 101).
 
-Dua mode:
-  1. NYATA   : bila data/label.csv ada. Membaca data/audio_index.csv + data/audio/*.wav
-               (rekaman web, laju asli mikrofon), memotong per kondisi, resample ke 16 kHz,
-               membuang 1 detik pertama, memusatkan jendela 1 detik pada ucapan,
-               mengambil jendela tanpa ucapan untuk kelas 'lain', log-mel, dan normalisasi[cite: 3, 5].
-  2. TIRUAN  : bila label.csv tidak ada. Data acak berstruktur HANYA untuk uji asap run.py.
-               Hasilnya tidak bermakna. Peringatan dicetak ke stderr[cite: 5].
+Dua mode data:
+1. NYATA   : bila data/label.csv ada. Membaca data/audio_index.csv + data/audio/*.wav
+               (rekaman web, laju efektif ~47,9 kHz), menyambung audio secara kontinu,
+               memotong per kondisi, menyaring dengung <80 Hz, resample ke 16 kHz,
+               membuang 1 detik pertama, menggeser label +2 baris dalam penutur yang sama,
+               memusatkan jendela 1 detik pada ucapan, dan normalisasi standar dari data latih.
+2. TIRUAN  : bila label.csv tidak ada. Data acak berstruktur HANYA untuk uji asap run.py.
+
+Sakelar protokol Sprint 2 (sebelum vs sesudah koreksi):
+- Bawaan (sesudah koreksi): geser label +2, Audio(kontinu=True), filter high-pass 80 Hz.
+- Sebelum koreksi (Sprint 1): panggil muat(koreksi=False) atau set env PROTOKOL_SPRINT2=0.
 """
 from __future__ import annotations
 
-import os  # sprint 2: GESER dibaca dari variabel lingkungan
+import os
 import sys
 import wave
 from math import gcd
@@ -33,11 +37,25 @@ SR = 16000
 N_MEL, N_FFT, HOP = 64, 512, 160
 BUANG_AWAL = 1.0      # detik pertama kondisi dibuang (peralihan)
 MARGIN = 0.25         # detik; menutup ketidaktelitian jam (~250 ms) dan latensi mikrofon
-# lama: GESER = 0
-GESER = int(os.environ.get("GESER_LABEL", "0"))  # sprint 2: geser label (jumlah baris); bawaan 0 = tanpa geser
+GESER_SPRINT2 = 2     # koreksi Sprint 2: geser label +2 baris dalam penutur yang sama
+HPF_CUTOFF = 80.0     # Hz; filter high-pass untuk meredam dengung kipas 5 V
 DURASI_KONDISI = 2.5
 N_UJI, N_VAL = 2, 1   # jumlah partisipan untuk uji dan validasi
 SEED_SPLIT = 2026
+
+
+def _status_koreksi(koreksi: bool | None = None) -> bool:
+    """Menentukan mode protokol: True = sesudah koreksi (Sprint 2), False = sebelum koreksi (Sprint 1)."""
+    if koreksi is not None:
+        return bool(koreksi)
+    env_p = os.environ.get("PROTOKOL_SPRINT2", "").strip().lower()
+    if env_p in {"0", "false", "no", "sprint1", "sebelum"}:
+        return False
+    if env_p in {"1", "true", "yes", "sprint2", "sesudah"}:
+        return True
+    if "GESER_LABEL" in os.environ:
+        return int(os.environ["GESER_LABEL"]) != 0
+    return True
 
 
 # ----------------------------------------------------------------- log-mel
@@ -81,36 +99,87 @@ def _resample(x: np.ndarray, sr: int) -> np.ndarray:
     return resample_poly(x, SR // g, sr // g).astype(np.float32)
 
 
+def _filter_highpass(x: np.ndarray, sr: int = SR, cutoff: float = HPF_CUTOFF) -> np.ndarray:
+    """Filter high-pass orde-2 untuk membuang dengung mekanik rendah tanpa mengubah panjang sinyal."""
+    if len(x) < 16:
+        return x
+    from scipy.signal import butter, sosfiltfilt
+    sos = butter(2, cutoff, btype="highpass", fs=sr, output="sos")
+    return sosfiltfilt(sos, x).astype(np.float32)
+
+
 def _baca_wav(p: Path) -> np.ndarray:
     with wave.open(str(p), "rb") as w:
         assert w.getnchannels() == 1 and w.getsampwidth() == 2, f"{p.name}: harus mono 16 bit"
         return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768.0
 
 
-class _Audio:
-    """Potongan dari audio_index.csv; ambil(a, b) mengembalikan sinyal 16 kHz."""
+class Audio:
+    """Pemuat potongan dari audio_index.csv; mendukung penyambungan kontinu lintas berkas 60 dtk."""
 
-    def __init__(self):
+    def __init__(self, kontinu: bool = True, akar_data: Path | None = None):
         import pandas as pd
-        self.idx = pd.read_csv(DATA / "audio_index.csv")
+        self.kontinu = bool(kontinu)
+        self.akar_data = akar_data or DATA
+        self.idx = pd.read_csv(self.akar_data / "audio_index.csv").sort_values("t_mulai_host").reset_index(drop=True)
         self.cache: dict[str, np.ndarray] = {}
+        self._segmen = self._bangun_peta_waktu()
+
+    def _bangun_peta_waktu(self) -> list[dict]:
+        segmen: list[dict] = []
+        t_akhir_sebelumnya: float | None = None
+        sr_sebelumnya: int | None = None
+
+        for r in self.idx.itertuples():
+            sr = int(r.sample_rate)
+            n = int(r.jumlah_sampel)
+            ts_raw = float(r.t_mulai_host)
+            durasi = n / sr
+
+            # Mode kontinu: bila berkas berikutnya berasal dari sesi yang sama (jeda < 2 dtk),
+            # sambungkan tepat di ujung sampel berkas sebelumnya agar tidak terjadi celah/tumpang-tindih jam host.
+            if (
+                self.kontinu
+                and t_akhir_sebelumnya is not None
+                and sr_sebelumnya == sr
+                and abs(ts_raw - t_akhir_sebelumnya) < 2.0
+            ):
+                ts = t_akhir_sebelumnya
+            else:
+                ts = ts_raw
+
+            segmen.append({
+                "berkas": r.berkas,
+                "sr": sr,
+                "n": n,
+                "ts": ts,
+                "te": ts + durasi,
+            })
+            t_akhir_sebelumnya = ts + durasi
+            sr_sebelumnya = sr
+        return segmen
 
     def ambil(self, a: float, b: float) -> np.ndarray:
         bagian, sr_pakai = [], None
-        for r in self.idx.itertuples():
-            sr, n = int(r.sample_rate), int(r.jumlah_sampel)
-            ts = float(r.t_mulai_host)
-            if ts + n / sr < a or ts > b:
+        for seg in self._segmen:
+            sr, n, ts, te = seg["sr"], seg["n"], seg["ts"], seg["te"]
+            if te < a or ts > b:
                 continue
-            if r.berkas not in self.cache:
-                self.cache[r.berkas] = _baca_wav(DATA / "audio" / r.berkas)
-            i0, i1 = max(0, round((a - ts) * sr)), min(n, round((b - ts) * sr))
+            berkas = seg["berkas"]
+            if berkas not in self.cache:
+                self.cache[berkas] = _baca_wav(self.akar_data / "audio" / berkas)
+            i0 = max(0, round((a - ts) * sr))
+            i1 = min(n, round((b - ts) * sr))
             if i1 > i0:
-                bagian.append(self.cache[r.berkas][i0:i1])
+                bagian.append(self.cache[berkas][i0:i1])
                 sr_pakai = sr
-        if not bagian:
+        if not bagian or sr_pakai is None:
             return np.zeros(0, np.float32)
         return _resample(np.concatenate(bagian), sr_pakai)
+
+
+# Alias kompatibilitas bila modul lain memanggil _Audio
+_Audio = Audio
 
 
 def _jendela_ucapan(x: np.ndarray) -> np.ndarray | None:
@@ -142,33 +211,38 @@ def _jendela_tanpa_ucapan(x: np.ndarray) -> np.ndarray | None:
 
 
 # ---------------------------------------------------------------- mode nyata
-def _muat_nyata():
+def _muat_nyata(koreksi: bool = True):
     import pandas as pd
     lab = pd.read_csv(DATA / "label.csv")
     k = KOLOM
-    audio = _Audio()
+    geser = int(os.environ.get("GESER_LABEL", str(GESER_SPRINT2))) if koreksi else 0
+    audio = Audio(kontinu=koreksi)
     X, y, g = [], [], []
     dibuang = 0
-    # sprint 2: daftar angka dan penutur per baris, untuk geser label
+
     records = lab.to_dict("records")
     angka_baris = [rr[k["angka"]] for rr in records]
     penutur_baris = [str(rr[k["partisipan"]]) for rr in records]
-    # lama: for idx_baris, r in enumerate(lab.to_dict("records")):
+
     for idx_baris, r in enumerate(records):
         t0 = float(r[k["t0"]])
         t1 = float(r.get(k["t1"], t0 + DURASI_KONDISI))
         # Buang 1 detik pertama setiap kondisi (peralihan)
         x = audio.ambil(t0 + BUANG_AWAL - MARGIN, t1 + MARGIN)
+        if koreksi and len(x) > 0:
+            x = _filter_highpass(x, sr=SR, cutoff=HPF_CUTOFF)
+
         w = _jendela_ucapan(x)
         if w is None:
             dibuang += 1
             continue
-        # lama: a = r[k["angka"]]
-        sumber = idx_baris + GESER  # sprint 2: audio baris i dipasangkan dengan angka baris i+GESER
+
+        sumber = idx_baris + geser
         if not (0 <= sumber < len(records)) or penutur_baris[sumber] != penutur_baris[idx_baris]:
-            dibuang += 1  # sprint 2: pasangan di luar penutur yang sama dibuang
+            dibuang += 1
             continue
-        a = angka_baris[sumber]  # sprint 2
+
+        a = angka_baris[sumber]
         a = KATA.index(str(a).strip().lower()) if str(a).strip().lower() in KATA else int(a)
         partisipan = str(r[k["partisipan"]])
         X.append(log_mel(w)); y.append(a); g.append(partisipan)
@@ -180,15 +254,16 @@ def _muat_nyata():
                 X.append(log_mel(w_lain)); y.append(KATA.index("lain")); g.append(partisipan)
 
     if dibuang:
-        print(f"[data.py] {dibuang} kondisi dibuang (audio tidak cukup).", file=sys.stderr)
+        mode_str = f"koreksi=True, geser=+{geser}" if koreksi else "koreksi=False, geser=0"
+        print(f"[data.py] {dibuang} kondisi dibuang ({mode_str}).", file=sys.stderr)
     return np.stack(X), np.asarray(y, np.int64), np.asarray(g)
 
 
 # -------------------------------------------------------------- mode tiruan
-def _muat_tiruan():
+def _muat_tiruan(koreksi: bool = True):
     print("[data.py] PERINGATAN: label.csv tidak ada -> memakai DATA TIRUAN (hanya uji asap).",
           file=sys.stderr)
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(0 if koreksi else 1)
     X, y, g = [], [], []
     for p in range(8):
         for ang in range(10):
@@ -203,13 +278,18 @@ def _muat_tiruan():
 
 
 # -------------------------------------------------------------------- muat
-_CACHE: dict = {}
+_CACHE: dict[bool, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
 
 
-def _semua():
-    if "d" not in _CACHE:
-        _CACHE["d"] = _muat_nyata() if (DATA / "label.csv").exists() else _muat_tiruan()
-    return _CACHE["d"]
+def _semua(koreksi: bool | None = None):
+    pakai_koreksi = _status_koreksi(koreksi)
+    if pakai_koreksi not in _CACHE:
+        _CACHE[pakai_koreksi] = (
+            _muat_nyata(koreksi=pakai_koreksi)
+            if (DATA / "label.csv").exists()
+            else _muat_tiruan(koreksi=pakai_koreksi)
+        )
+    return _CACHE[pakai_koreksi]
 
 
 def _masker(g):
@@ -228,8 +308,17 @@ def _masker(g):
     return m_tr, m_val, m_uji
 
 
-def muat():
-    X, y, g = _semua()
+def muat(koreksi: bool | None = None):
+    """Memuat data terpisah per penutur dan ternormalisasi dari statistik latih.
+
+    Parameter
+    ---------
+    koreksi : bool | None
+        True  -> protokol Sprint 2 (geser label +2, Audio(kontinu=True), filter high-pass 80 Hz).
+        False -> protokol Sprint 1 sebelum koreksi (geser 0, kontinu=False, tanpa filter).
+        None  -> membaca variabel lingkungan PROTOKOL_SPRINT2 (bawaan True).
+    """
+    X, y, g = _semua(koreksi=koreksi)
     m_tr, m_val, m_uji = _masker(g)
 
     X_train, y_train = X[m_tr], y[m_tr]
@@ -247,9 +336,9 @@ def muat():
     return X_train, y_train, X_val, y_val, X_test, y_test
 
 
-def penutur():
+def penutur(koreksi: bool | None = None):
     """ID penutur tiap sampel (latih, val, uji); urutan sama dengan muat()."""
-    _, _, g = _semua()
+    _, _, g = _semua(koreksi=koreksi)
     m_tr, m_val, m_uji = _masker(g)
     return g[m_tr], g[m_val], g[m_uji]
 

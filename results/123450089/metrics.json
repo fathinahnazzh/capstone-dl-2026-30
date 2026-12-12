@@ -4,10 +4,10 @@
     "val_macro_f1": 0.090729
   },
   "seed": 3,
-  "data_hash": "67c00655551f5afaa8ef4530681282ea",
+  "data_hash": "af5a352a52c42d82a633df8eae6c1129",
   "perangkat": "cpu laptop",
   "model": "tl",
   "n_val": 66,
   "n_test": 0,
-  "durasi_detik": 280.1
+  "durasi_detik": 283.3
 }

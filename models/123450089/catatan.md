@@ -1,4 +1,4 @@
-# Catatan model 123450089
+﻿# Catatan model 123450089
 
 ## Alasan optimizer
 Menggunakan **AdamW** dengan strategi pelatihan dua tahap (*two-stage transfer learning*):
@@ -42,13 +42,13 @@ Pencarian dilakukan pada data latih/validasi lintas penutur (`seed = 1`, tanpa m
 **Kesimpulan:** Penambahan turunan temporal (`Delta` & `Delta-Delta`) beserta augmentasi spektrogram meningkatkan keragaman prediksi lintas kelas sehingga `val_macro_f1` naik sebesar `+0.040449` dibandingkan representasi dasar.
 
 ## Hasil 3 seed konfigurasi akhir
-Konfigurasi akhir (**`F1` / `G1`**) dievaluasi pada data primer meja (`data_hash`: `67c00655551f5afaa8ef4530681282ea`, tanpa `--final`, `n_val = 66`, `n_test = 0`):
+Konfigurasi akhir (**`F1` / `G1`**) dievaluasi pada data primer meja (`data_hash`: `af5a352a52c42d82a633df8eae6c1129`, tanpa `--final`, `n_val = 66`, `n_test = 0`):
 
 | Seed | `val_acc` | `val_macro_f1` | Durasi (detik) |
-| :---: | :---: | :---: | :---: |
-| **1** | 0.166667 | 0.179461 | 302.7 |
-| **2** | 0.166667 | 0.111389 | 281.0 |
-| **3** | 0.121212 | 0.090729 | 280.1 |
-| **Rerata ± Simpangan Baku** | **0.151515 ± 0.021428** | **0.127193 ± 0.037892** | **287.9 ± 10.4** |
+| :--- | :---: | :---: | :---: |
+| **1** | 0.166667 | 0.179461 | 369.6 |
+| **2** | 0.166667 | 0.111389 | 301.3 |
+| **3** | 0.121212 | 0.090729 | 283.3 |
+| **Rerata ± Simpangan Baku** | **0.151515 ± 0.021428** | **0.127193 ± 0.037892** | **318.1 ± 37.2** |
 
 **Batas Data (Sprint 1 apa adanya):** Dataset tim hanya mencakup 8 partisipan (5 latih, 1 validasi, 2 uji) dengan 60 kondisi per partisipan sehingga perbedaan karakteristik vokal dan jarak mikrofon antar penutur membatasi akurasi validasi *cross-speaker* di kisaran `15.15% ± 2.14%` (di atas tebakan acak 11 kelas `9.09%`, namun belum cukup untuk generalisasi tinggi tanpa tambahan variasi penutur baru).

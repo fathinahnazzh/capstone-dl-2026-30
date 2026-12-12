@@ -33,6 +33,6 @@ Komponen yang tidak tersedia (bila ada): siapa, mengapa, dan dampaknya pada komp
 
 | Jalur | Format | Ukuran berkas (KB) | Latensi satu contoh, CPU (ms) | Akurasi validasi (3 seed) |
 |---|---|---:|---:|---|
-| AE, protokol baru | ONNX (`models/123450092/artefak/ae.onnx`) | 6.532,7 | 0,259 (median), 0,284 (p95) | 0,1094 ± 0,0271 (n_val 64) |
+| AE, protokol baru | ONNX (`models/123450092/artefak/ae.onnx`) | 6.532,7 | 0,259 (median), 0,284 (p95) | 0,1042 ± 0,0180 (n_val 64) |
 
-Catatan pemilihan jalur: di protokol Sprint 2 (3 seed, n_val 64) akurasi AE setara tebakan acak (0,091) dan baseline Random Forest MFCC + delta (0,1111 ± 0,0311), sehingga purwarupa ini menunjukkan alur ekspor ONNX dan inferensi, bukan keunggulan akurasi. Latensi median 0,259 ms (hanya model, tanpa ekstraksi log-mel, bervariasi antar-run) dan ukuran 6.532,7 KB. Pemilihan jalur purwarupa final menunggu hasil `run_all.py` 3 seed dan keputusan tim. Tabel contoh inferensi dan perintah reproduksi ada di README bagian "Purwarupa inferensi (jalur AE)".
+Catatan pemilihan jalur: di protokol Sprint 2 (3 seed, n_val 64) akurasi AE setara tebakan acak (0,091) perbandingan seluruh jalur di protokol yang sama ada di reports/hasil_komparasi.md, sehingga purwarupa ini menunjukkan alur ekspor ONNX dan inferensi, bukan keunggulan akurasi. Latensi median 0,259 ms (hanya model, tanpa ekstraksi log-mel, bervariasi antar-run) dan ukuran 6.532,7 KB. Pemilihan jalur purwarupa final menunggu hasil `run_all.py` 3 seed dan keputusan tim. Tabel contoh inferensi dan perintah reproduksi ada di README bagian "Purwarupa inferensi (jalur AE)".

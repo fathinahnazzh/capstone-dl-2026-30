@@ -130,7 +130,7 @@ Tujuan: satu ucapan menjadi angka 0 sampai 9 (atau kelas `lain`). Purwarupa ini 
 **Jalur terpilih:** autoencoder dua tahap (encoder + kepala klasifikasi; dekoder dibuang saat ekspor), dilatih di protokol Sprint 2 (koreksi geser +2, audio kontinu, HPF 80 Hz).
 
 **Catatan pemilihan jalur (diperbarui setelah protokol Sprint 2):**
-- Akurasi: di protokol baru (3 seed, n_val 64) val_acc 0,1094 ± 0,0271 dan macro-F1 sekitar 0,10, setara tebakan acak (0,091) dan baseline Random Forest MFCC + delta (0,1111 ± 0,0311). Angka lama 0,1799 ± 0,0242 (geser -2, n_val 63) berasal dari protokol lama dan belum direplikasi di protokol baru.
+- Akurasi: di protokol baru (3 seed, n_val 64) val_acc 0,1042 ± 0,0180 dan macro-F1 0,0974 ± 0,0134, setara tebakan acak (0,091) perbandingan seluruh jalur di protokol yang sama ada di reports/hasil_komparasi.md. Angka lama 0,1799 ± 0,0242 (geser -2, n_val 63) berasal dari protokol lama dan belum direplikasi di protokol baru.
 - Latensi dan ukuran: median 0,259 ms per contoh (p95 0,284 ms, bervariasi antar-run) di CPU laptop dan 6.532,7 KB (1.672.203 parameter).
 - Batas: karena akurasinya setara tebakan acak, purwarupa ini menunjukkan alur ekspor ONNX dan inferensi, bukan keunggulan akurasi. Pemilihan jalur purwarupa final menunggu hasil `run_all.py` 3 seed dan keputusan tim.
 

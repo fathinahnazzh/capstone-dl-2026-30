@@ -1,23 +1,23 @@
 {
   "mode": "val",
   "seed": 1,
-  "val_acc": 0.0938,
-  "val_macro_f1": 0.0718,
-  "acc_latih": 0.9906,
+  "val_acc": 0.0625,
+  "val_macro_f1": 0.028,
+  "acc_latih": 0.9749,
   "sebaran_prediksi": [
-    5,
-    5,
-    11,
-    17,
+    4,
+    21,
+    3,
+    3,
+    3,
+    2,
     1,
+    0,
     3,
-    3,
-    3,
-    8,
-    5,
-    3
+    19,
+    5
   ],
-  "durasi_detik": 23.4,
+  "durasi_detik": 20.3,
   "konfigurasi": {
     "seed": 1,
     "tag": "",
@@ -41,8 +41,8 @@
     "nopos": false
   },
   "per_penutur": {
-    "P06": 0.0938
+    "P06": 0.0625
   },
-  "rata_penutur": 0.0938,
+  "rata_penutur": 0.0625,
   "data_hash": "af5a352a52c42d82a633df8eae6c1129"
 }
